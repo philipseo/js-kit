@@ -1,3 +1,3 @@
-import baseConfig from '@philipseo/configs/prettier/base';
+import config from '@philipseo/prettier-config';
 
-export default baseConfig;
+export default config;
