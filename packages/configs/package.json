@@ -4,10 +4,10 @@
   "type": "module",
   "license": "MIT",
   "author": "Philip Seo <hbnb7894@gmail.com>",
-  "homepage": "https://github.com/philipseo/js-kit",
+  "homepage": "https://github.com/philipseo/toolkit",
   "repository": {
     "type": "git",
-    "url": "https://github.com/philipseo/js-kit",
+    "url": "https://github.com/philipseo/toolkit",
     "directory": "packages/configs"
   },
   "publishConfig": {
