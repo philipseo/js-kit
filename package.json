@@ -16,20 +16,21 @@
   },
   "scripts": {
     "prepare": "husky",
-    "eslint": "eslint .",
-    "eslint:fix": "eslint . --fix",
+    "oxlint": "oxlint",
+    "oxlint:fix": "oxlint --fix",
     "prettier": "prettier --check .",
     "prettier:fix": "prettier --write .",
-    "lint": "pnpm eslint && pnpm prettier",
-    "lint:fix": "pnpm eslint:fix && pnpm prettier:fix"
+    "lint": "pnpm oxlint && pnpm prettier",
+    "lint:fix": "pnpm oxlint:fix && pnpm prettier:fix"
   },
   "devDependencies": {
     "@changesets/cli": "3.1.0",
-    "@philipseo/configs": "workspace:*",
-    "eslint": "10.16.0",
+    "@philipseo/oxlint-config": "workspace:*",
+    "@philipseo/prettier-config": "workspace:*",
     "husky": "9.1.7",
     "lint-staged": "17.6.3",
-    "prettier": "3.10.1",
-    "typescript": "6.0.3"
+    "oxlint": "1.95.0",
+    "oxlint-tsgolint": "7.0.2009",
+    "prettier": "3.10.1"
   }
 }

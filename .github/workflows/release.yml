@@ -35,31 +35,37 @@ jobs:
           compgen -G '.changeset/*.md' > /dev/null || { echo "No pending changesets. Add one with: pnpm changeset"; exit 1; }
 
       - name: Version
-        id: version
         shell: bash
-        run: |
-          pnpm changeset version
-          echo "version=$(jq -r .version packages/configs/package.json)" >> "$GITHUB_OUTPUT"
+        run: pnpm changeset version
 
       - name: Commit, publish, tag and push
+        id: publish
         shell: bash
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          released="$(git diff --name-only -- 'packages/*/package.json' | xargs -r -n1 jq -r '"\(.name)@\(.version)"')"
+          [ -n "$released" ] || { echo "No package version changed"; exit 1; }
           git add -A
-          git commit -m "chore: release @philipseo/configs@${VERSION}"
+          git commit -m "chore: release $(echo "$released" | paste -sd ' ' -)"
           pnpm changeset publish
+          # 앞선 실행에서 이미 게시된 패키지는 changesets가 건너뛰며 태그도 만들지 않으므로 직접 붙인다
+          while read -r tag; do
+            git rev-parse -q --verify "refs/tags/${tag}" > /dev/null || git tag -a "$tag" -m "$tag"
+          done <<< "$released"
           git push --follow-tags origin HEAD:main
+          delimiter="EOF_$(openssl rand -hex 16)"
+          { echo "tags<<${delimiter}"; echo "$released"; echo "${delimiter}"; } >> "$GITHUB_OUTPUT"
 
-      - name: Create GitHub release
+      - name: Create GitHub releases
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: '@philipseo/configs@${{ steps.version.outputs.version }}'
-        run:
-          gh release create "$TAG" --verify-tag --title "$TAG" --generate-notes
+          TAGS: ${{ steps.publish.outputs.tags }}
+        run: |
+          while read -r tag; do
+            gh release create "$tag" --verify-tag --title "$tag" --generate-notes
+          done <<< "$TAGS"
 
       # 릴리스 노트 본문은 길어서 PR 제목만 10개까지 싣고 나머지는 링크로 보게 한다
       - name: Release summary
@@ -67,20 +73,23 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: '@philipseo/configs@${{ steps.version.outputs.version }}'
+          TAGS: ${{ steps.publish.outputs.tags }}
         run: |
           delimiter="EOF_$(openssl rand -hex 16)"
           {
             echo "content<<${delimiter}"
-            gh release view "$TAG" --json url,body | jq -r --arg tag "$TAG" '
-              [.body | split("\n")[] | rtrimstr("\r")
-                | capture("^\\* (?<title>.+) by @\\S+ in (?<url>https://\\S+/pull/(?<number>[0-9]+))$")
-                | "- \(if (.title | length) > 100 then .title[:99] + "…" else .title end) ([#\(.number)](<\(.url)>))"] as $lines
-              | "## 📦 \($tag) released" as $head
-              | "[Release notes](<\(.url)>)" as $foot
-              | (reduce $lines[:10][] as $l ([]; if ([.[], $head, $foot, $l] | join("\n") | length) > 1950 then . else . + [$l] end)) as $shown
+            while read -r tag; do
+              gh release view "$tag" --json tagName,url,body
+            done <<< "$TAGS" | jq -rs '
+              map("- [\(.tagName)](<\(.url)>)") as $releases
+              | [.[].body | split("\n")[] | rtrimstr("\r")
+                  | capture("^\\* (?<title>.+) by @\\S+ in (?<url>https://\\S+/pull/(?<number>[0-9]+))$")]
+              | reduce .[] as $p ([]; if any(.[]; .number == $p.number) then . else . + [$p] end)
+              | map("- \(if (.title | length) > 100 then .title[:99] + "…" else .title end) ([#\(.number)](<\(.url)>))") as $lines
+              | "## 📦 Released" as $head
+              | (reduce $lines[:10][] as $l ([]; if ([$head, $releases[], "", .[], $l] | join("\n") | length) > 1950 then . else . + [$l] end)) as $shown
               | (($lines | length) - ($shown | length)) as $rest
-              | [$head, $shown[], (if $rest > 0 then "- … and \($rest) more" else empty end), $foot] | join("\n")'
+              | [$head, $releases[], "", $shown[], (if $rest > 0 then "- … and \($rest) more" else empty end)] | join("\n")'
             echo "${delimiter}"
           } >> "$GITHUB_OUTPUT"
 
