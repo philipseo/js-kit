@@ -18,11 +18,11 @@ jobs:
     env:
       HUSKY: 0
     steps:
-      # 뒤에서 버전 커밋과 태그를 올릴 때 checkout이 남긴 토큰을 쓴다
       - name: Checkout # zizmor: ignore[artipacked]
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          token: ${{ secrets.GH_TOKEN }}
 
       - name: Setup pnpm, Node.js and dependencies
         uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
