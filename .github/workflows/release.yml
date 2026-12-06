@@ -59,6 +59,6 @@ jobs:
           VERSION=$(jq -r .version packages/configs/package.json)
           TAG="@philipseo/configs@${VERSION}"
           if ! git ls-remote --exit-code origin "refs/tags/${TAG}" >/dev/null; then
-            git tag "$TAG"
+            git tag -a "$TAG" -m "$TAG"
           fi
           git push --follow-tags origin HEAD:main
