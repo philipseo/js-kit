@@ -58,7 +58,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: '@philipseo/configs@${{ steps.version.outputs.version }}'
-        run: gh release create "$TAG" --title "$TAG" --generate-notes
+        run: gh release create "$TAG" --verify-tag --title "$TAG" --generate-notes
 
       # 릴리스 노트 본문은 길어서 PR 제목만 10개까지 싣고 나머지는 링크로 보게 한다
       - name: Release summary
