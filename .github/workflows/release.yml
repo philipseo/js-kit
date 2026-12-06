@@ -3,6 +3,10 @@ name: Release
 on:
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
 permissions:
   contents: write
   id-token: write
@@ -11,54 +15,77 @@ jobs:
   release:
     runs-on: ubuntu-latest
     environment: npm
+    env:
+      HUSKY: 0
     steps:
-      - uses: actions/checkout@v7
+      # 뒤에서 버전 커밋과 태그를 올릴 때 checkout이 남긴 토큰을 쓴다
+      - name: Checkout # zizmor: ignore[artipacked]
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
-      - uses: pnpm/setup@v2
+      - name: Setup pnpm, Node.js and dependencies
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:
-          runtime: node@24
-          install: false
+          require-lockfile: true
 
-      - uses: actions/setup-node@v6
-        with:
-          node-version: '24'
-          registry-url: 'https://registry.npmjs.org'
+      - name: Require pending changeset
+        shell: bash
+        run: |
+          compgen -G '.changeset/*.md' > /dev/null || { echo "No pending changesets. Add one with: pnpm changeset"; exit 1; }
 
-      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Version
+        id: version
+        shell: bash
+        run: |
+          pnpm changeset version
+          echo "version=$(jq -r .version packages/configs/package.json)" >> "$GITHUB_OUTPUT"
 
-      - name: Version packages
+      - name: Commit, publish, tag and push
+        shell: bash
         env:
-          HUSKY: 0
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          pnpm changeset version
-
           git add -A
-          if git diff --cached --quiet; then
-            echo "No changesets to release"
-            exit 1
-          fi
-          git commit -m "chore: version packages"
-
-      - name: Publish to npm
-        working-directory: packages/configs
-        run: |
-          VERSION=$(jq -r .version package.json)
-          if npm view "@philipseo/configs@${VERSION}" version >/dev/null 2>&1; then
-            echo "Already published @philipseo/configs@${VERSION}"
-            exit 0
-          fi
-          npm publish
-
-      - name: Push version commit and tag
-        run: |
-          VERSION=$(jq -r .version packages/configs/package.json)
-          TAG="@philipseo/configs@${VERSION}"
-          if ! git ls-remote --exit-code origin "refs/tags/${TAG}" >/dev/null; then
-            git tag "$TAG"
-          fi
+          git commit -m "chore: release @philipseo/configs@${VERSION}"
+          pnpm changeset publish
           git push --follow-tags origin HEAD:main
+
+      - name: Create GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: '@philipseo/configs@${{ steps.version.outputs.version }}'
+        run: gh release create "$TAG" --verify-tag --title "$TAG" --generate-notes
+
+      # 릴리스 노트 본문은 길어서 PR 제목만 10개까지 싣고 나머지는 링크로 보게 한다
+      - name: Release summary
+        id: summary
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: '@philipseo/configs@${{ steps.version.outputs.version }}'
+        run: |
+          delimiter="EOF_$(openssl rand -hex 16)"
+          {
+            echo "content<<${delimiter}"
+            gh release view "$TAG" --json url,body | jq -r --arg tag "$TAG" '
+              [.body | split("\n")[] | rtrimstr("\r")
+                | capture("^\\* (?<title>.+) by @\\S+ in (?<url>https://\\S+/pull/(?<number>[0-9]+))$")
+                | "- \(if (.title | length) > 100 then .title[:99] + "…" else .title end) ([#\(.number)](<\(.url)>))"] as $lines
+              | "## 📦 \($tag) released" as $head
+              | "[Release notes](<\(.url)>)" as $foot
+              | (reduce $lines[:10][] as $l ([]; if ([.[], $head, $foot, $l] | join("\n") | length) > 1950 then . else . + [$l] end)) as $shown
+              | (($lines | length) - ($shown | length)) as $rest
+              | [$head, $shown[], (if $rest > 0 then "- … and \($rest) more" else empty end), $foot] | join("\n")'
+            echo "${delimiter}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Announce release on Discord
+        uses: philipseo/actions/actions/discord-notify@130e441f82cdf172ae899b59e318b63361509e66 # v0.4.3
+        with:
+          bot-token: ${{ secrets.DISCORD_BOT_TOKEN }}
+          channel-id: ${{ vars.DISCORD_CHANNEL_ID }}
+          content: ${{ steps.summary.outputs.content }}
