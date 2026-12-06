@@ -18,9 +18,17 @@ const config = {
   trailingComma: 'all',
   endOfLine: 'lf',
   plugins: [sortImports],
-  importOrder: ['^nestjs', '^react', '^next', '<THIRD_PARTY_MODULES>', '^[./]'],
+  importOrder: [
+    '^@nestjs/',
+    '^react',
+    '^next',
+    '<THIRD_PARTY_MODULES>',
+    '^[./]',
+  ],
   importOrderSeparation: true,
   importOrderSortSpecifiers: true,
+  importOrderSideEffects: false,
+  importOrderParserPlugins: ['typescript', 'jsx', 'decorators-legacy'],
 };
 
 export default config;

@@ -7,8 +7,11 @@ consuming project.
 - `react` — `base` plus DOM libs and `"jsx": "react-jsx"`
 - `node` — `base` with `module` / `moduleResolution: nodenext` and
   `"types": ["node"]`
+- `nest` — `node` plus the legacy decorator options NestJS needs
+  (`experimentalDecorators`, `emitDecoratorMetadata`) and
+  `"strictPropertyInitialization": false`
 
-`node` expects `@types/node` in the consuming project.
+`node` and `nest` expect `@types/node` in the consuming project.
 
 ```json
 {
@@ -27,6 +30,13 @@ consuming project.
 ```json
 {
   "extends": "@philipseo/configs/tsconfig/node.json",
+  "include": ["src"]
+}
+```
+
+```json
+{
+  "extends": "@philipseo/configs/tsconfig/nest.json",
   "include": ["src"]
 }
 ```

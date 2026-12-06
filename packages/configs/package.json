@@ -31,7 +31,8 @@
     "./prettier/base": "./prettier/base.js",
     "./tsconfig/base.json": "./tsconfig/base.json",
     "./tsconfig/react.json": "./tsconfig/react.json",
-    "./tsconfig/node.json": "./tsconfig/node.json"
+    "./tsconfig/node.json": "./tsconfig/node.json",
+    "./tsconfig/nest.json": "./tsconfig/nest.json"
   },
   "dependencies": {
     "@eslint/js": "10.0.1",
