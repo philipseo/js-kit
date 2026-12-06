@@ -67,6 +67,7 @@ export default defineConfig({
       'error',
       { argsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' },
     ],
+    'no-useless-assignment': 'error',
     'no-useless-backreference': 'error',
     'no-useless-catch': 'error',
     'no-useless-escape': 'error',

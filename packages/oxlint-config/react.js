@@ -25,4 +25,11 @@ export default defineConfig({
     'react/unsupported-syntax': 'warn',
     'react/use-memo': 'error',
   },
+  overrides: [
+    {
+      // 최상위 env는 extends로 물려받지 않아 overrides에 둔다
+      files: ['**/*'],
+      env: { browser: true },
+    },
+  ],
 });

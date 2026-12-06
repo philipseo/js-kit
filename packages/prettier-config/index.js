@@ -1,8 +1,8 @@
-import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
 
 // 플러그인 객체는 Prettier CLI가 설치 안 된 선택 파서까지 읽다 실패하고, 이름만 주면 pnpm 소비처에서 못 찾는다
-const sortImports = fileURLToPath(
-  import.meta.resolve('@ianvs/prettier-plugin-sort-imports'),
+const sortImports = createRequire(import.meta.url).resolve(
+  '@ianvs/prettier-plugin-sort-imports',
 );
 
 /** @type {import("prettier").Config} */

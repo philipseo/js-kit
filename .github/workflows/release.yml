@@ -44,15 +44,18 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          released="$(git diff --name-only -- 'packages/*/package.json' | xargs -r -n1 jq -r '"\(.name)@\(.version)"' | paste -sd ' ' -)"
+          released="$(git diff --name-only -- 'packages/*/package.json' | xargs -r -n1 jq -r '"\(.name)@\(.version)"')"
+          [ -n "$released" ] || { echo "No package version changed"; exit 1; }
           git add -A
-          git commit -m "chore: release ${released}"
+          git commit -m "chore: release $(echo "$released" | paste -sd ' ' -)"
           pnpm changeset publish
-          tags="$(git tag --points-at HEAD)"
-          [ -n "$tags" ] || { echo "No package was published"; exit 1; }
+          # 앞선 실행에서 이미 게시된 패키지는 changesets가 건너뛰며 태그도 만들지 않으므로 직접 붙인다
+          while read -r tag; do
+            git rev-parse -q --verify "refs/tags/${tag}" > /dev/null || git tag -a "$tag" -m "$tag"
+          done <<< "$released"
           git push --follow-tags origin HEAD:main
           delimiter="EOF_$(openssl rand -hex 16)"
-          { echo "tags<<${delimiter}"; echo "$tags"; echo "${delimiter}"; } >> "$GITHUB_OUTPUT"
+          { echo "tags<<${delimiter}"; echo "$released"; echo "${delimiter}"; } >> "$GITHUB_OUTPUT"
 
       - name: Create GitHub releases
         shell: bash
