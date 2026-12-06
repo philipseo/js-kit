@@ -10,9 +10,9 @@
     "type": "git",
     "url": "https://github.com/philipseo/js-kit"
   },
-  "packageManager": "pnpm@11.22.0",
+  "packageManager": "pnpm@12.24.0",
   "engines": {
-    "node": ">=24"
+    "node": "26.x"
   },
   "scripts": {
     "prepare": "husky",
