@@ -22,7 +22,6 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-          # main 보호를 넘는 관리자 토큰
           token: ${{ secrets.GH_TOKEN }}
 
       - name: Setup pnpm, Node.js and dependencies
