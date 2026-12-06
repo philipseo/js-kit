@@ -1,3 +1,3 @@
-# js-kit
+# toolkit
 
-JavaScript Kit for Personal Projects.
+Shared configs and packages for personal projects.
